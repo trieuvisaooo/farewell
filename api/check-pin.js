@@ -1,24 +1,21 @@
+const { adminToken, cookieHeader, json, readBody } = require('./_lib');
+
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
-    return res.status(405).json({ ok: false });
+    return json(res, 405, { ok: false });
   }
 
   const adminPin = process.env.ADMIN_PIN;
   if (!adminPin) {
-    return res.status(500).json({ ok: false, error: 'ADMIN_PIN is not configured' });
+    return json(res, 500, { ok: false, error: 'ADMIN_PIN is not configured' });
   }
 
-  let body = req.body;
-  if (typeof body === 'string') {
-    try {
-      body = JSON.parse(body);
-    } catch {
-      body = {};
-    }
+  const body = readBody(req);
+  const ok = body?.pin === adminPin;
+  if (ok) {
+    res.setHeader('Set-Cookie', cookieHeader(adminToken()));
   }
 
-  return res.status(body?.pin === adminPin ? 200 : 401).json({
-    ok: body?.pin === adminPin
-  });
+  return json(res, ok ? 200 : 401, { ok });
 };

@@ -1185,16 +1185,22 @@ let currentScreen = 's-landing';
 let userName = '';
 let guestPage = 1;
 const PAGE_SIZE = 8;
-const K_GUESTS = 'farewell_guests';
-const K_PERSONAL = 'farewell_personal';
-const K_DEFAULT_LETTER = 'farewell_default_letter';
+let guestCache = [];
+let personalCache = [];
+let defaultLetterCache = '';
 
-function getGuests() { try { return JSON.parse(localStorage.getItem(K_GUESTS)||'[]'); } catch{return [];} }
-function saveGuests(d) { localStorage.setItem(K_GUESTS, JSON.stringify(d)); }
-function getPersonal() { try { return JSON.parse(localStorage.getItem(K_PERSONAL)||'[]'); } catch{return [];} }
-function savePersonal2(d) { localStorage.setItem(K_PERSONAL, JSON.stringify(d)); }
-function getDefaultLetter() { return localStorage.getItem(K_DEFAULT_LETTER) || ''; }
-function saveDefaultLetterText(text) { localStorage.setItem(K_DEFAULT_LETTER, text); }
+async function apiFetch(url, options = {}) {
+  const res = await fetch(url, {
+    credentials: 'same-origin',
+    headers: {'Content-Type': 'application/json', ...(options.headers || {})},
+    ...options
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok || data.ok === false) {
+    throw new Error(data.error || 'Request failed');
+  }
+  return data;
+}
 
 // ═══════════════════════════════════════
 // CURSOR
@@ -1443,7 +1449,7 @@ function normalizeName(s) {
 // ═══════════════════════════════════════
 // SUBMIT
 // ═══════════════════════════════════════
-function submitMessage() {
+async function submitMessage() {
   const msg = document.getElementById('inp-msg').value.trim();
   if(!msg) { showToast('Write something first ✦'); return; }
 
@@ -1455,30 +1461,25 @@ function submitMessage() {
     setTimeout(()=>flash.remove(), 2500);
   }
 
-  const guests = getGuests();
-  guests.unshift({ id: Date.now(), name: userName, message: msg, created_at: new Date().toISOString() });
-  saveGuests(guests);
-
   showScreen('s-loading');
-  setTimeout(() => {
-    const personal = getPersonal();
-    const normUser = normalizeName(userName);
-    const found = personal.find(p => normalizeName(p.recipient_name) === normUser);
-    if(found) { showUnlock(found); }
-    else {
-      const defaultLetter = getDefaultLetter().trim();
-      if(defaultLetter) {
-        showUnlock({
-          recipient_name: userName,
-          message: defaultLetter,
-          is_default: true
-        });
+  try {
+    await apiFetch('/api/messages', {
+      method: 'POST',
+      body: JSON.stringify({name: userName, message: msg})
+    });
+    const data = await apiFetch(`/api/letter-for?name=${encodeURIComponent(userName)}`);
+    setTimeout(() => {
+      if(data.letter) {
+        showUnlock(data.letter);
       } else {
         document.getElementById('nf-name').textContent = userName;
         showScreen('s-notfound');
       }
-    }
-  }, 2000);
+    }, 800);
+  } catch (error) {
+    showToast(error.message || 'Could not save your message');
+    showScreen('s-step2');
+  }
 }
 
 // ═══════════════════════════════════════
@@ -1592,9 +1593,9 @@ async function checkPin() {
   if(ok) {
     document.getElementById('admin-login').style.display = 'none';
     document.getElementById('admin-dash').style.display = 'flex';
-    renderGuestTable();
-    renderDefaultLetter();
-    renderPersonalList();
+    await renderGuestTable();
+    await renderDefaultLetter();
+    await renderPersonalList();
   } else {
     err.textContent = 'Incorrect PIN. Try again.';
     err.style.display = 'block';
@@ -1610,9 +1611,17 @@ function switchTab(tab) {
   document.getElementById('tab-guest').classList.toggle('active', tab==='guest');
   document.getElementById('tab-personal').classList.toggle('active', tab==='personal');
 }
-function renderGuestTable() {
+async function renderGuestTable(refresh = true) {
+  if(refresh) {
+    try {
+      guestCache = (await apiFetch('/api/messages')).guests || [];
+    } catch (error) {
+      showToast(error.message || 'Could not load messages');
+      guestCache = [];
+    }
+  }
   const q = (document.getElementById('guest-search')?.value||'').toLowerCase();
-  const all = getGuests().filter(g => !q || g.name.toLowerCase().includes(q) || g.message.toLowerCase().includes(q));
+  const all = guestCache.filter(g => !q || g.name.toLowerCase().includes(q) || g.message.toLowerCase().includes(q));
   const total = all.length;
   const pages = Math.max(1, Math.ceil(total/PAGE_SIZE));
   guestPage = Math.min(guestPage, pages);
@@ -1636,22 +1645,28 @@ function renderGuestTable() {
     const b = document.createElement('button');
     b.className = 'page-btn' + (i===guestPage?' active':'');
     b.textContent = i;
-    b.onclick = ()=>{ guestPage=i; renderGuestTable(); };
+    b.onclick = ()=>{ guestPage=i; renderGuestTable(false); };
     pag.appendChild(b);
   }
 }
 
-function renderDefaultLetter() {
+async function renderDefaultLetter() {
   const input = document.getElementById('default-letter-inp');
   const status = document.getElementById('default-letter-status');
   if(!input) return;
-  input.value = getDefaultLetter();
+  try {
+    defaultLetterCache = (await apiFetch('/api/default-letter')).message || '';
+  } catch (error) {
+    showToast(error.message || 'Could not load default letter');
+    defaultLetterCache = '';
+  }
+  input.value = defaultLetterCache;
   if(status) {
     status.textContent = input.value.trim() ? 'Configured' : 'Not configured yet';
   }
 }
 
-function saveDefaultLetter() {
+async function saveDefaultLetter() {
   const input = document.getElementById('default-letter-inp');
   const status = document.getElementById('default-letter-status');
   const value = (input?.value || '').trim();
@@ -1660,23 +1675,46 @@ function saveDefaultLetter() {
     if(status) status.textContent = 'Not saved';
     return;
   }
-  saveDefaultLetterText(value);
+  try {
+    defaultLetterCache = (await apiFetch('/api/default-letter', {
+      method: 'POST',
+      body: JSON.stringify({message: value})
+    })).message || value;
+  } catch (error) {
+    showToast(error.message || 'Could not save default letter');
+    return;
+  }
   if(status) status.textContent = 'Saved';
   showToast('Default letter saved ✦');
 }
 
-function deleteGuest(id) {
-  saveGuests(getGuests().filter(g=>g.id!==id));
-  renderGuestTable();
+async function deleteGuest(id) {
+  try {
+    guestCache = (await apiFetch('/api/messages', {
+      method: 'DELETE',
+      body: JSON.stringify({id})
+    })).guests || [];
+    renderGuestTable(false);
+  } catch (error) {
+    showToast(error.message || 'Could not delete message');
+  }
 }
 function exportGuests() {
-  const guests = getGuests();
+  const guests = guestCache;
   const rows = [['Name','Message','Date'],...guests.map(g=>[`"${g.name}"`,`"${g.message.replace(/"/g,'""')}"`,g.created_at])];
   const csv = rows.map(r=>r.join(',')).join('\n');
   dlFile('farewell_guests.csv', csv, 'text/csv');
 }
-function renderPersonalList() {
-  const list = getPersonal();
+async function renderPersonalList(refresh = true) {
+  if(refresh) {
+    try {
+      personalCache = (await apiFetch('/api/personal-letters')).letters || [];
+    } catch (error) {
+      showToast(error.message || 'Could not load personal letters');
+      personalCache = [];
+    }
+  }
+  const list = personalCache;
   const el = document.getElementById('personal-list');
   document.getElementById('personal-count').textContent = list.length;
   document.getElementById('personal-empty').style.display = list.length?'none':'block';
@@ -1697,12 +1735,12 @@ function renderPersonalList() {
     el.appendChild(div);
   });
 }
-function savePersonal() {
+async function savePersonal() {
   const name = document.getElementById('pi-name-inp').value.trim();
   const msg = document.getElementById('pi-msg-inp').value.trim();
   const editId = document.getElementById('pi-edit-id').value;
   if(!name||!msg) { showToast('Name and message required'); return; }
-  let list = getPersonal();
+  let list = personalCache;
   if(editId) {
     list = list.map(p => p.id===parseInt(editId) ? {...p, recipient_name:name, message:msg} : p);
   } else {
@@ -1713,23 +1751,29 @@ function savePersonal() {
     }
     list.unshift({ id: Date.now(), recipient_name: name, message: msg, created_at: new Date().toISOString() });
   }
-  savePersonal2(list);
-  renderPersonalList();
+  personalCache = (await apiFetch('/api/personal-letters', {
+    method: 'PUT',
+    body: JSON.stringify({letters: list})
+  })).letters || [];
+  renderPersonalList(false);
   clearPersonalForm();
   showToast('Letter saved ✦');
 }
 function editPersonal(id) {
-  const p = getPersonal().find(p=>p.id===id);
+  const p = personalCache.find(p=>String(p.id)===String(id));
   if(!p) return;
   document.getElementById('pi-name-inp').value = p.recipient_name;
   document.getElementById('pi-msg-inp').value = p.message;
   document.getElementById('pi-edit-id').value = id;
   document.getElementById('pi-name-inp').focus();
 }
-function deletePersonal(id) {
+async function deletePersonal(id) {
   if(!confirm('Delete this letter?')) return;
-  savePersonal2(getPersonal().filter(p=>p.id!==id));
-  renderPersonalList();
+  personalCache = (await apiFetch('/api/personal-letters', {
+    method: 'DELETE',
+    body: JSON.stringify({id})
+  })).letters || [];
+  renderPersonalList(false);
 }
 function clearPersonalForm() {
   document.getElementById('pi-name-inp').value = '';
@@ -1739,10 +1783,10 @@ function clearPersonalForm() {
 function importPersonalCSV(input) {
   const file = input.files[0]; if(!file) return;
   const reader = new FileReader();
-  reader.onload = e => {
+  reader.onload = async e => {
     const lines = e.target.result.split('\n').filter(l=>l.trim());
     let added = 0;
-    const list = getPersonal();
+    const list = [...personalCache];
     lines.forEach(line => {
       const parts = line.split(',');
       if(parts.length < 2) return;
@@ -1755,8 +1799,11 @@ function importPersonalCSV(input) {
         added++;
       }
     });
-    savePersonal2(list);
-    renderPersonalList();
+    personalCache = (await apiFetch('/api/personal-letters', {
+      method: 'PUT',
+      body: JSON.stringify({letters: list})
+    })).letters || [];
+    renderPersonalList(false);
     showToast(`Imported ${added} letter(s) ✦`);
     input.value = '';
   };
@@ -1787,13 +1834,13 @@ document.getElementById('admin-overlay').addEventListener('click', function(e) {
 document.addEventListener('keydown', e => { if(e.key==='Escape') closeAdmin(); });
 
 // Seed sample letter
-if(!getPersonal().length) {
-  savePersonal2([{
+if(false) {
+  void [{
     id: 1,
     recipient_name: 'Trieu Nguyen',
     message: 'Trieu,\n\nWorking alongside you has been one of the highlights of my career. Your ability to stay calm under pressure, find elegant solutions to impossible problems, and still somehow make everyone around you laugh — that\'s rare.\n\nTake everything you\'ve built here with you. The skills, the instincts, the relationships. They belong to you.\n\nI can\'t wait to see what you build next. Whatever it is, it\'ll be extraordinary.\n\nWith so much respect and gratitude,',
     created_at: new Date().toISOString()
-  }]);
+  }];
 }
 updateNav();
 </script>
