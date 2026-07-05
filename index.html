@@ -1,0 +1,1801 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A Farewell — For You</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400;1,700&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:ital@0;1&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #08070F;
+    --surface: rgba(255,255,255,0.035);
+    --surface-hover: rgba(255,255,255,0.07);
+    --border: rgba(255,255,255,0.07);
+    --border-bright: rgba(255,255,255,0.14);
+    --text: #F0EEF8;
+    --muted: rgba(240,238,248,0.45);
+    --dim: rgba(240,238,248,0.25);
+    --indigo: #6B52E8;
+    --indigo-light: #9580FF;
+    --gold: #E8B86D;
+    --gold-light: #F5D49A;
+    --rose: #E8526A;
+    --mint: #5ECFB1;
+    --glow-indigo: rgba(107,82,232,0.3);
+    --glow-gold: rgba(232,184,109,0.2);
+    --radius: 20px;
+    --font-display: 'Playfair Display', serif;
+    --font-body: 'DM Sans', sans-serif;
+    --font-mono: 'Space Mono', monospace;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  @media (hover: none), (pointer: coarse) {
+    body { cursor: auto; }
+    #cursor, #cursor-ring, #cursor-glow { display: none; }
+  }
+
+  /* ── Custom cursor ── */
+  #cursor {
+    position: fixed; top: 0; left: 0;
+    width: 10px; height: 10px;
+    background: var(--gold);
+    border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: transform 0.08s, width 0.2s, height 0.2s, opacity 0.2s, background 0.2s;
+    mix-blend-mode: screen;
+  }
+  #cursor-ring {
+    position: fixed; top: 0; left: 0;
+    width: 36px; height: 36px;
+    border: 1px solid rgba(232,184,109,0.4);
+    border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: transform 0.18s cubic-bezier(0.25,0.46,0.45,0.94), width 0.25s, height 0.25s;
+  }
+  #cursor-glow {
+    position: fixed; top: 0; left: 0;
+    width: 400px; height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(107,82,232,0.08) 0%, transparent 70%);
+    pointer-events: none; z-index: 9997;
+    transform: translate(-50%,-50%);
+    transition: transform 0.5s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+
+  /* ── Nebula background ── */
+  .nebula {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+  }
+  .nebula-blob {
+    position: absolute; border-radius: 50%; filter: blur(140px);
+    animation: nebula-float 22s ease-in-out infinite alternate;
+  }
+  .nebula-blob:nth-child(1) { width: 700px; height: 700px; background: #3a1f8a; opacity: 0.35; top: -250px; left: -200px; animation-delay: 0s; }
+  .nebula-blob:nth-child(2) { width: 500px; height: 500px; background: #8a4f1a; opacity: 0.2; bottom: -150px; right: -100px; animation-delay: -8s; }
+  .nebula-blob:nth-child(3) { width: 350px; height: 350px; background: #1a6a50; opacity: 0.18; top: 45%; left: 55%; animation-delay: -15s; }
+  .nebula-blob:nth-child(4) { width: 250px; height: 250px; background: var(--rose); opacity: 0.1; top: 20%; right: 15%; animation-delay: -5s; }
+
+  @keyframes nebula-float {
+    0% { transform: translate(0,0) scale(1) rotate(0deg); }
+    100% { transform: translate(50px, 35px) scale(1.12) rotate(8deg); }
+  }
+
+  /* ── Star field ── */
+  #stars { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+
+  /* ── Screens ── */
+  .screen {
+    position: relative; z-index: 10;
+    min-height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 60px 24px;
+  }
+  .screen { display: none; }
+  .screen.active {
+    display: flex;
+    animation: screen-in 0.55s cubic-bezier(0.22,1,0.36,1) both;
+  }
+
+  @keyframes screen-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.992); }
+    to { opacity: 1; transform: none; }
+  }
+
+  /* ── Glass ── */
+  .glass {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    backdrop-filter: blur(32px) saturate(140%);
+    -webkit-backdrop-filter: blur(32px) saturate(140%);
+    border-radius: var(--radius);
+    box-shadow:
+      0 0 0 1px rgba(255,255,255,0.02),
+      0 24px 80px rgba(0,0,0,0.5),
+      inset 0 1px 0 rgba(255,255,255,0.06);
+  }
+
+  /* ── Divider ── */
+  .ornament {
+    display: flex; align-items: center; gap: 12px;
+    color: var(--dim); font-size: 0.7rem;
+    letter-spacing: 0.2em;
+  }
+  .ornament::before, .ornament::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border-bright), transparent);
+  }
+
+  /* ── Typography ── */
+  .display {
+    font-family: var(--font-display);
+    font-size: clamp(2.2rem, 5vw, 3.8rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+  }
+  .display em {
+    font-style: italic;
+    font-weight: 400;
+  }
+  .subtitle {
+    font-size: clamp(0.95rem, 2vw, 1.1rem);
+    color: var(--muted);
+    font-weight: 400;
+    line-height: 1.75;
+    max-width: 460px;
+    text-align: center;
+  }
+  .label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+
+  /* ── Gradient text ── */
+  .grad {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--indigo-light) 60%, var(--mint) 100%);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .grad-gold {
+    background: linear-gradient(135deg, var(--gold-light), var(--gold));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    font-family: var(--font-body);
+    font-size: 0.95rem; font-weight: 600;
+    padding: 14px 32px;
+    border-radius: 100px;
+    border: none; cursor: pointer;
+    position: relative; overflow: hidden;
+    transition: transform 0.2s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s;
+    display: inline-flex; align-items: center; gap: 8px;
+    letter-spacing: 0.02em;
+  }
+  .btn:active { transform: scale(0.96) !important; }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--indigo) 0%, var(--indigo-light) 100%);
+    color: #fff;
+    box-shadow: 0 0 0 1px rgba(107,82,232,0.4), 0 8px 32px rgba(107,82,232,0.35);
+  }
+  .btn-primary:hover {
+    box-shadow: 0 0 0 1px rgba(107,82,232,0.6), 0 12px 48px rgba(107,82,232,0.5);
+    transform: translateY(-2px);
+  }
+
+  .btn-gold {
+    background: linear-gradient(135deg, #C49A3A 0%, var(--gold) 100%);
+    color: #0a0810;
+    box-shadow: 0 0 0 1px rgba(232,184,109,0.3), 0 8px 32px rgba(232,184,109,0.25);
+    font-weight: 700;
+  }
+  .btn-gold:hover {
+    box-shadow: 0 0 0 1px rgba(232,184,109,0.5), 0 12px 48px rgba(232,184,109,0.4);
+    transform: translateY(-2px);
+  }
+
+  .btn-ghost {
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    transition: color 0.2s, background 0.2s, transform 0.2s;
+  }
+  .btn-ghost:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+    border-color: var(--border-bright);
+  }
+
+  /* Shimmer on btn-primary */
+  .btn-primary::after, .btn-gold::after {
+    content: '';
+    position: absolute; top: 0; left: -100%;
+    width: 60%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transform: skewX(-20deg);
+    transition: left 0.6s ease;
+  }
+  .btn-primary:hover::after, .btn-gold:hover::after { left: 150%; }
+
+  /* Ripple */
+  .ripple {
+    position: absolute; border-radius: 50%;
+    background: rgba(255,255,255,0.25);
+    transform: scale(0);
+    animation: ripple-anim 0.6s linear;
+    pointer-events: none;
+  }
+  @keyframes ripple-anim { to { transform: scale(4); opacity: 0; } }
+
+  /* ── Inputs ── */
+  .input-wrap { position: relative; width: 100%; }
+  .input-wrap label {
+    position: absolute; top: 50%; left: 20px;
+    transform: translateY(-50%);
+    color: var(--dim); font-size: 0.95rem;
+    transition: all 0.22s cubic-bezier(0.4,0,0.2,1); pointer-events: none;
+  }
+  .input-wrap.has-value label,
+  .input-wrap input:focus ~ label,
+  .input-wrap textarea:focus ~ label {
+    top: 13px; font-size: 0.62rem;
+    color: var(--gold); font-family: var(--font-mono);
+    letter-spacing: 0.12em; text-transform: uppercase;
+    font-weight: 400;
+  }
+  .inp {
+    width: 100%; padding: 22px 20px 10px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    color: var(--text); font-size: 1.05rem;
+    font-family: var(--font-body);
+    outline: none;
+    transition: border-color 0.25s, box-shadow 0.25s, background 0.25s;
+  }
+  .inp:focus {
+    border-color: rgba(232,184,109,0.5);
+    box-shadow: 0 0 0 3px rgba(232,184,109,0.08), 0 2px 20px rgba(0,0,0,0.3);
+    background: rgba(255,255,255,0.06);
+  }
+  textarea.inp { resize: none; height: 165px; padding-top: 28px; line-height: 1.7; }
+
+  .char-counter { font-family: var(--font-mono); font-size: 0.68rem; color: var(--dim); text-align: right; margin-top: 8px; letter-spacing: 0.05em; }
+  .char-counter.warn { color: var(--gold); }
+
+  /* ── Progress ── */
+  .progress-bar-wrap {
+    position: fixed; top: 0; left: 0; right: 0;
+    height: 2px; z-index: 100;
+    background: var(--border);
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--indigo), var(--gold));
+    transition: width 0.5s cubic-bezier(0.4,0,0.2,1);
+  }
+
+  .progress-dots {
+    position: fixed; top: 28px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px; z-index: 100;
+  }
+  .progress-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--border-bright);
+    transition: background 0.4s, transform 0.4s, width 0.4s;
+  }
+  .progress-dot.done {
+    background: var(--gold);
+    transform: scale(1.4);
+  }
+  .progress-step-label {
+    font-family: var(--font-mono);
+    font-size: 0.6rem; letter-spacing: 0.18em;
+    color: var(--dim); text-transform: uppercase;
+  }
+
+  /* ── Step cards ── */
+  .step-card { padding: 52px 48px; max-width: 560px; width: 100%; gap: 32px; display: flex; flex-direction: column; }
+
+  /* ── Screen 0: Landing ── */
+  #s-landing { text-align: center; gap: 32px; }
+
+  .hero-eyebrow {
+    display: flex; align-items: center; gap: 10px;
+    justify-content: center;
+  }
+  .eyebrow-dot {
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--gold);
+    animation: pulse-dot 2.4s ease-in-out infinite;
+  }
+  .eyebrow-dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes pulse-dot { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(1.5)} }
+
+  .hero-card {
+    padding: 56px 48px;
+    max-width: 640px;
+    width: 100%;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(107,82,232,0.12), transparent 65%);
+    pointer-events: none;
+  }
+  .hero-card::after {
+    content: '';
+    position: absolute; top: 0; bottom: 0; left: -45%;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.08), transparent);
+    transform: skewX(-18deg);
+    animation: hero-sheen 5s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes hero-sheen {
+    0%, 55% { left: -45%; opacity: 0; }
+    65% { opacity: 1; }
+    100% { left: 120%; opacity: 0; }
+  }
+  .hero-card-deco {
+    position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
+    width: 60%; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .big-quote {
+    font-family: var(--font-display);
+    font-size: clamp(0.7rem, 8vw, 0.8rem);
+    letter-spacing: 0.3em;
+    color: var(--dim);
+    text-transform: uppercase;
+    font-style: italic;
+    margin-bottom: 28px;
+  }
+
+  /* ── Envelope ── */
+  #s-unlock { text-align: center; gap: 0; }
+
+  .unlock-label {
+    font-family: var(--font-mono);
+    font-size: 0.65rem; letter-spacing: 0.25em;
+    color: var(--gold); text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px; justify-content: center;
+  }
+  .unlock-label::before, .unlock-label::after {
+    content: '◈'; color: var(--indigo-light); font-size: 0.5rem;
+  }
+
+  .envelope-wrap {
+    position: relative; width: 340px; height: 230px;
+    margin: 0 auto 40px;
+    perspective: 1000px;
+    cursor: default;
+  }
+
+  .envelope-shadow {
+    position: absolute; bottom: -20px; left: 10%; right: 10%;
+    height: 30px;
+    background: radial-gradient(ellipse, rgba(107,82,232,0.25), transparent 70%);
+    filter: blur(10px);
+    animation: shadow-pulse 3s ease-in-out infinite;
+  }
+  @keyframes shadow-pulse { 0%,100%{opacity:0.6;transform:scaleX(1)} 50%{opacity:0.3;transform:scaleX(0.8)} }
+
+  .envelope-body {
+    position: absolute; inset: 0;
+    background: linear-gradient(145deg, #16103a 0%, #0e1d30 60%, #141025 100%);
+    border: 1px solid rgba(107,82,232,0.2);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+
+  .envelope-flap {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 115px;
+    background: linear-gradient(145deg, #1e1248 0%, #0f2030 100%);
+    border-radius: 16px 16px 0 0;
+    clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+    transform-origin: top center;
+    transition: transform 0.9s cubic-bezier(0.4,0,0.2,1);
+    border-bottom: 1px solid rgba(107,82,232,0.15);
+    backface-visibility: hidden;
+  }
+  .envelope-flap-inner {
+    position: absolute; inset: 0;
+    background: linear-gradient(145deg, rgba(107,82,232,0.08), transparent);
+    border-radius: inherit;
+    clip-path: inherit;
+  }
+
+  .envelope-seal {
+    position: absolute; top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    width: 52px; height: 52px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--indigo), var(--indigo-light));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.5rem;
+    box-shadow: 0 0 0 6px rgba(107,82,232,0.1), 0 0 30px var(--glow-indigo);
+    transition: opacity 0.3s, transform 0.3s;
+    z-index: 2;
+    animation: seal-float 4s ease-in-out infinite;
+  }
+  @keyframes seal-float { 0%,100%{transform:translate(-50%,-50%) scale(1)} 50%{transform:translate(-50%,-54%) scale(1.03)} }
+
+  .envelope-letter {
+    position: absolute; left: 20px; right: 20px; bottom: 0;
+    height: 82%;
+    background: linear-gradient(160deg, #fdfcf7 0%, #f5f2e8 100%);
+    border-radius: 10px 10px 0 0;
+    transform: translateY(0);
+    transition: transform 1.1s cubic-bezier(0.4,0,0.2,1);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.4);
+  }
+  .envelope-letter-inner {
+    color: #a09070; font-size: 0.75rem; opacity: 0;
+    transition: opacity 0.5s 0.9s; text-align: center;
+    font-family: var(--font-display); font-style: italic;
+    letter-spacing: 0.05em;
+  }
+
+  /* Open */
+  .envelope-open .envelope-flap { transform: rotateX(-168deg); }
+  .envelope-open .envelope-seal { opacity: 0; transform: translate(-50%,-50%) scale(0.7); }
+  .envelope-open .envelope-letter { transform: translateY(-115px); }
+  .envelope-open .envelope-letter-inner { opacity: 1; }
+  .envelope-open .seal-particles { opacity: 1; }
+
+  /* Seal burst particles */
+  .seal-particles {
+    position: absolute; top: 50%; left: 50%;
+    width: 0; height: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .seal-particle {
+    position: absolute;
+    width: 4px; height: 4px;
+    border-radius: 50%;
+    animation: none;
+  }
+  .envelope-open .seal-particle {
+    animation: particle-burst 0.8s cubic-bezier(0,0.9,0.57,1) forwards;
+  }
+  @keyframes particle-burst {
+    to { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+  }
+
+  /* Letter card */
+  .letter-card {
+    background: linear-gradient(150deg, rgba(255,255,255,0.055), rgba(255,255,255,0.018));
+    border: 1px solid rgba(232,184,109,0.12);
+    border-radius: 20px;
+    padding: 52px;
+    max-width: 600px;
+    width: 100%;
+    text-align: left;
+    position: relative;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(32px) scale(0.98);
+    transition: opacity 0.9s 1.8s cubic-bezier(0.4,0,0.2,1), transform 0.9s 1.8s cubic-bezier(0.34,1.1,0.64,1);
+  }
+  .letter-card.visible { opacity: 1; transform: translateY(0) scale(1); }
+  .letter-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    opacity: 0.5;
+  }
+  .letter-card::after {
+    content: '';
+    position: absolute; top: -60%; left: -30%;
+    width: 160%; height: 200%;
+    background: radial-gradient(ellipse at 30% 20%, rgba(107,82,232,0.06), transparent 55%);
+    pointer-events: none;
+  }
+  .letter-card-deco {
+    position: absolute; bottom: 0; right: 40px;
+    font-family: var(--font-display); font-size: 8rem;
+    font-style: italic; line-height: 1;
+    color: rgba(232,184,109,0.04);
+    pointer-events: none; user-select: none;
+  }
+
+  .letter-greeting {
+    font-family: var(--font-display);
+    font-size: 1.5rem; font-weight: 700;
+    margin-bottom: 28px;
+    color: var(--gold-light);
+  }
+  .letter-body {
+    color: rgba(240,238,248,0.82);
+    line-height: 1.95; font-size: 1.05rem;
+    white-space: pre-wrap;
+    position: relative; z-index: 1;
+  }
+  .letter-sign {
+    margin-top: 36px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-style: italic;
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── Not found ── */
+  .not-found-card {
+    padding: 52px 48px; max-width: 520px; width: 100%;
+    text-align: center; gap: 24px; display: flex; flex-direction: column;
+    align-items: center;
+  }
+  .nf-icon {
+    width: 72px; height: 72px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--indigo), var(--indigo-light));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+    box-shadow: 0 0 0 12px rgba(107,82,232,0.08), 0 12px 40px rgba(107,82,232,0.25);
+    animation: icon-pop 0.6s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  }
+  @keyframes icon-pop { 0%{transform:scale(0) rotate(-20deg)} 100%{transform:scale(1) rotate(0)} }
+
+  /* ── Loading ── */
+  #s-loading { gap: 28px; }
+  .loading-ring {
+    position: relative;
+    width: 52px; height: 52px;
+    border: 2px solid var(--border);
+    border-top-color: var(--gold);
+    border-right-color: var(--indigo-light);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  .loading-ring::after {
+    content: '';
+    position: absolute;
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    background: var(--gold-light);
+    box-shadow: 0 0 18px rgba(245,212,154,0.8);
+    transform: translate(36px, 5px);
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text {
+    font-family: var(--font-mono);
+    font-size: 0.72rem; letter-spacing: 0.2em;
+    color: var(--dim); text-transform: uppercase;
+    animation: loading-pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes loading-pulse { 0%,100%{opacity:0.4} 50%{opacity:1} }
+
+  /* ── Confetti ── */
+  .confetti-piece {
+    position: fixed; top: -10px;
+    pointer-events: none; z-index: 999;
+    animation: confetti-fall linear forwards;
+  }
+  @keyframes confetti-fall {
+    to { transform: translateY(110vh) rotate(900deg); opacity: 0; }
+  }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 36px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: rgba(20,16,40,0.95);
+    border: 1px solid rgba(232,184,109,0.2);
+    border-radius: 100px; padding: 10px 24px;
+    color: var(--text); font-size: 0.88rem;
+    z-index: 9000;
+    transition: transform 0.45s cubic-bezier(0.34,1.56,0.64,1), opacity 0.3s;
+    white-space: nowrap;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    display: flex; align-items: center; gap: 8px;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast-icon { font-size: 0.9rem; }
+
+  /* ── Admin trigger ── */
+  .app-nav {
+    position: fixed; top: 18px; left: 18px;
+    z-index: 140;
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px;
+    background: rgba(12,11,24,0.62);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 16px 46px rgba(0,0,0,0.32);
+    opacity: 0;
+    transform: translateY(-8px);
+    pointer-events: none;
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  .app-nav.visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .nav-btn {
+    min-width: 38px; height: 38px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: var(--font-body);
+    font-size: 0.84rem;
+    font-weight: 600;
+    padding: 0 12px;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+  }
+  .nav-btn:hover {
+    background: rgba(255,255,255,0.07);
+    color: var(--text);
+    transform: translateY(-1px);
+  }
+  .nav-btn:disabled {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .nav-icon { font-size: 1rem; line-height: 1; }
+
+  #admin-trigger {
+    position: fixed; bottom: 24px; right: 24px;
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--dim); cursor: pointer; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+  #admin-trigger:hover { border-color: var(--indigo); color: var(--indigo-light); transform: rotate(20deg); }
+
+  /* ── Animations ── */
+  #admin-trigger { display: none; }
+
+  .fade-up {
+    opacity: 0; transform: translateY(20px);
+    animation: fade-up 0.65s cubic-bezier(0.34,1.3,0.64,1) forwards;
+  }
+  @keyframes fade-up { to { opacity:1; transform:none; } }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.22s; }
+  .delay-3 { animation-delay: 0.36s; }
+  .delay-4 { animation-delay: 0.52s; }
+  .delay-5 { animation-delay: 0.7s; }
+
+  .screen.active .step-card {
+    animation: card-rise 0.65s cubic-bezier(0.22,1,0.36,1) both;
+  }
+  .step-card {
+    position: relative;
+    overflow: hidden;
+  }
+  .step-card::after {
+    content: '';
+    position: absolute; inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(120deg, transparent 0%, rgba(232,184,109,0.08) 42%, transparent 72%);
+    transform: translateX(-120%);
+    animation: card-sweep 2.8s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes card-rise {
+    from { opacity: 0; transform: translateY(24px) scale(0.985); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes card-sweep {
+    0%, 45% { transform: translateX(-120%); }
+    100% { transform: translateX(120%); }
+  }
+
+  /* ── Thank you easter egg ── */
+  .thank-you-flash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 500;
+    animation: ty-flash 2s ease-out forwards;
+  }
+  .ty-ring {
+    position: absolute; top: 50%; left: 50%;
+    width: 0; height: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(232,184,109,0.4);
+    transform: translate(-50%,-50%);
+    animation: ty-expand 1.5s ease-out forwards;
+  }
+  .ty-ring:nth-child(2) { animation-delay: 0.3s; border-color: rgba(107,82,232,0.35); }
+  .ty-ring:nth-child(3) { animation-delay: 0.6s; border-color: rgba(94,207,177,0.25); }
+  @keyframes ty-expand {
+    to { width: 200vmax; height: 200vmax; opacity: 0; }
+  }
+  @keyframes ty-flash { 0%{opacity:0} 10%{opacity:1} 100%{opacity:0} }
+
+  /* ── Admin panel ── */
+  #admin-overlay {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(0,0,0,0.75);
+    backdrop-filter: blur(12px);
+    display: none;
+    align-items: center; justify-content: center;
+    animation: overlay-in 0.3s ease forwards;
+  }
+  @keyframes overlay-in { from{opacity:0} to{opacity:1} }
+  #admin-overlay.open { display: flex; }
+
+  .admin-panel {
+    width: min(96vw, 920px);
+    max-height: 88vh;
+    overflow-y: auto;
+    border-radius: 20px;
+    padding: 40px;
+    background: #0c0b18;
+    border: 1px solid rgba(255,255,255,0.08);
+    display: flex; flex-direction: column; gap: 28px;
+    animation: panel-in 0.35s cubic-bezier(0.34,1.3,0.64,1) forwards;
+  }
+  @keyframes panel-in { from{transform:scale(0.95) translateY(12px);opacity:0} to{transform:none;opacity:1} }
+  .admin-panel::-webkit-scrollbar { width: 3px; }
+  .admin-panel::-webkit-scrollbar-thumb { background: var(--indigo); border-radius: 2px; }
+
+  .admin-title {
+    font-family: var(--font-display); font-size: 1.5rem; font-weight: 700;
+  }
+  .admin-tabs {
+    display: flex; gap: 4px;
+    background: var(--surface); border-radius: 12px; padding: 4px;
+    width: fit-content;
+  }
+  .admin-tab {
+    padding: 8px 20px; border-radius: 10px; border: none;
+    background: transparent; color: var(--muted);
+    font-family: var(--font-body); font-size: 0.88rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .admin-tab.active { background: rgba(107,82,232,0.25); color: var(--text); }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+  .admin-table th { text-align: left; padding: 10px 12px; color: var(--dim); font-weight: 500; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase; }
+  .admin-table td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.03); vertical-align: top; }
+  .admin-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .td-name { color: var(--gold); font-weight: 500; white-space: nowrap; }
+  .td-msg { color: var(--muted); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .td-time { color: var(--dim); font-size: 0.75rem; white-space: nowrap; font-family: var(--font-mono); }
+  .btn-del { background: rgba(232,82,106,0.12); color: var(--rose); border: 1px solid rgba(232,82,106,0.25); padding: 4px 12px; border-radius: 8px; cursor: pointer; font-size: 0.78rem; transition: all 0.2s; }
+  .btn-del:hover { background: rgba(232,82,106,0.25); }
+
+  .admin-search { margin-bottom: 16px; }
+  .admin-search input { width: 100%; padding: 10px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: var(--font-body); outline: none; font-size: 0.9rem; }
+  .admin-search input:focus { border-color: var(--indigo); box-shadow: 0 0 0 3px rgba(107,82,232,0.1); }
+
+  .personal-form { display: grid; gap: 14px; }
+  .personal-form input, .personal-form textarea {
+    padding: 12px 16px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-family: var(--font-body); outline: none;
+    transition: border-color 0.2s; font-size: 0.9rem;
+  }
+  .personal-form input:focus, .personal-form textarea:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,184,109,0.08); }
+  .personal-form textarea { height: 100px; resize: vertical; }
+
+  .personal-item {
+    background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+    border-radius: 14px; padding: 16px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 16px; margin-bottom: 10px;
+    transition: border-color 0.25s, background 0.25s;
+  }
+  .personal-item:hover { border-color: rgba(232,184,109,0.2); background: rgba(255,255,255,0.04); }
+  .pi-name { font-weight: 600; color: var(--gold); margin-bottom: 4px; font-size: 0.95rem; }
+  .pi-msg { color: var(--muted); font-size: 0.85rem; line-height: 1.5; }
+
+  .pagination { display: flex; gap: 8px; justify-content: center; margin-top: 16px; }
+  .page-btn { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.2s; font-size: 0.82rem; }
+  .page-btn.active { background: var(--indigo); color: white; border-color: var(--indigo); }
+  .page-btn:hover:not(.active) { border-color: var(--indigo-light); color: var(--text); }
+
+  .admin-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .btn-sm { padding: 8px 18px; font-size: 0.82rem; border-radius: 10px; }
+
+  .badge { padding: 2px 10px; border-radius: 100px; font-size: 0.68rem; font-weight: 600; font-family: var(--font-mono); }
+  .badge-gold { background: rgba(232,184,109,0.12); color: var(--gold); }
+  .badge-violet { background: rgba(107,82,232,0.18); color: var(--indigo-light); }
+
+  .login-card {
+    padding: 44px; max-width: 380px; width: 100%;
+    display: flex; flex-direction: column; gap: 22px;
+    background: #0c0b18;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px;
+    animation: panel-in 0.35s cubic-bezier(0.34,1.3,0.64,1) forwards;
+  }
+
+  .import-csv-label {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 8px 18px; border-radius: 10px;
+    background: rgba(107,82,232,0.12); color: var(--indigo-light);
+    border: 1px solid rgba(107,82,232,0.25);
+    cursor: pointer; font-size: 0.82rem; font-family: var(--font-body);
+    transition: all 0.2s;
+  }
+  .import-csv-label:hover { background: rgba(107,82,232,0.25); }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .screen { padding: 82px 16px 96px; min-height: 100svh; }
+    .hero-card, .step-card, .letter-card { padding: 28px 22px; }
+    .not-found-card { padding: 36px 22px; }
+    .admin-panel { width: calc(100vw - 20px); max-height: 84svh; padding: 22px 16px; }
+    .login-card { width: calc(100vw - 32px); padding: 32px 22px; }
+    .envelope-wrap { width: 280px; height: 190px; }
+    .progress-dots { top: 18px; right: 18px; left: auto; transform: none; }
+    .app-nav {
+      top: auto; left: 50%; bottom: 14px;
+      transform: translate(-50%, 18px);
+      width: min(calc(100vw - 28px), 430px);
+      justify-content: space-between;
+    }
+    .app-nav.visible { transform: translate(-50%, 0); }
+    .nav-btn { flex: 1; min-width: 0; padding: 0 8px; }
+    .nav-label { display: none; }
+    #admin-trigger { display: none; }
+    #toast {
+      bottom: 76px;
+      width: calc(100vw - 36px);
+      justify-content: center;
+      white-space: normal;
+      text-align: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+
+<!-- Cursor -->
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="cursor-glow"></div>
+
+<!-- Nebula bg -->
+<div class="nebula">
+  <div class="nebula-blob"></div>
+  <div class="nebula-blob"></div>
+  <div class="nebula-blob"></div>
+  <div class="nebula-blob"></div>
+</div>
+
+<!-- Star canvas -->
+<canvas id="stars"></canvas>
+
+<!-- Progress bar -->
+<div class="progress-bar-wrap" id="progress-bar-wrap" style="display:none">
+  <div class="progress-bar-fill" id="progress-bar-fill" style="width:50%"></div>
+</div>
+
+<!-- Progress dots -->
+<div class="progress-dots" id="progress-dots" style="display:none">
+  <div class="progress-dot" id="dot-1"></div>
+  <span class="progress-step-label" id="progress-label">Step 1</span>
+  <div class="progress-dot" id="dot-2"></div>
+</div>
+
+<!-- Toast -->
+<div id="toast"><span id="toast-icon">✦</span><span id="toast-msg"></span></div>
+
+<!-- Admin trigger -->
+<button id="admin-trigger" title="Admin" onclick="openAdminLogin()">⚙</button>
+
+<nav class="app-nav" id="app-nav" aria-label="Page navigation">
+  <button class="nav-btn" id="nav-back" type="button" onclick="goBack()" aria-label="Back">
+    <span class="nav-icon">←</span><span class="nav-label">Back</span>
+  </button>
+  <button class="nav-btn" id="nav-home" type="button" onclick="resetAll()" aria-label="Start over">
+    <span class="nav-icon">⌂</span><span class="nav-label">Start</span>
+  </button>
+  <button class="nav-btn" type="button" onclick="openAdminLogin()" aria-label="Admin">
+    <span class="nav-icon">⚙</span><span class="nav-label">Admin</span>
+  </button>
+</nav>
+
+<!-- ═══════════════════════════════════
+     SCREEN 0: LANDING
+════════════════════════════════════ -->
+<div class="screen active" id="s-landing">
+  <div class="hero-eyebrow fade-up">
+    <div class="eyebrow-dot"></div>
+    <span class="label">A Farewell</span>
+    <div class="eyebrow-dot"></div>
+  </div>
+
+  <div class="hero-card glass fade-up delay-1">
+    <div class="hero-card-deco"></div>
+    <p class="big-quote fade-up delay-1">For those who shaped the journey</p>
+    <h1 class="display fade-up delay-2">
+      Every goodbye is the start of<br>
+      <em class="grad">another journey.</em>
+    </h1>
+    <p class="subtitle fade-up delay-3" style="margin:28px auto 0">
+      Before you leave a message for me, I'd love to leave something for you too.
+    </p>
+  </div>
+
+  <button class="btn btn-gold fade-up delay-4" onclick="goStep(1)" id="begin-btn">
+    Begin &nbsp;✦
+  </button>
+
+  <p class="fade-up delay-5" style="color:var(--dim);font-size:0.78rem;margin-top:4px;font-family:var(--font-mono);letter-spacing:0.05em" id="landing-quote"></p>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN 1: NAME
+════════════════════════════════════ -->
+<div class="screen" id="s-step1">
+  <div class="step-card glass fade-up">
+    <div>
+      <div class="ornament" style="margin-bottom:20px"><span class="label">Step 1 of 2</span></div>
+      <h2 class="display" style="font-size:clamp(1.8rem,4vw,2.6rem); width:100%; white-space:nowrap;">
+        What's your <em class="grad-gold">name?</em>
+      </h2>
+      <p style="color:var(--muted);font-size:0.9rem;margin-top:12px;line-height:1.6">So I know who I'm talking to — and whether I have something special waiting for you.</p>
+    </div>
+
+    <div class="input-wrap" id="wrap-name">
+      <input type="text" class="inp" id="inp-name" autocomplete="off"
+        oninput="checkWrap('wrap-name','inp-name')"
+        onkeydown="if(event.key==='Enter')goStep(2)">
+      <label for="inp-name">Your name</label>
+    </div>
+
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-ghost" onclick="goStep(0)">← Back</button>
+      <button class="btn btn-primary" onclick="goStep(2)">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN 2: MESSAGE
+════════════════════════════════════ -->
+<div class="screen" id="s-step2">
+  <div class="step-card glass fade-up">
+    <div>
+      <div class="ornament" style="margin-bottom:20px"><span class="label">Step 2 of 2</span></div>
+      <h2 class="display" style="font-size:clamp(1.8rem,4vw,2.6rem)">
+        Leave me something to <em class="grad-gold">remember.</em>
+      </h2>
+      <p style="color:var(--muted);font-size:0.9rem;margin-top:12px;line-height:1.6">Advice, inside jokes, memories, or anything you want me to carry forward.</p>
+    </div>
+
+    <div>
+      <div class="input-wrap" id="wrap-msg">
+        <textarea class="inp" id="inp-msg" maxlength="2000"
+          oninput="updateChar();checkWrap('wrap-msg','inp-msg')"></textarea>
+        <label for="inp-msg">Write your message here…</label>
+      </div>
+      <div class="char-counter" id="char-counter">0 / 2000</div>
+    </div>
+
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-ghost" onclick="goStep(1)">← Back</button>
+      <button class="btn btn-gold" onclick="submitMessage()" id="send-btn">
+        Send ✦
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN LOADING
+════════════════════════════════════ -->
+<div class="screen" id="s-loading">
+  <div style="text-align:center;gap:20px;display:flex;flex-direction:column;align-items:center">
+    <div class="loading-ring"></div>
+    <p class="loading-text">Looking for your letter…</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN UNLOCK (found)
+════════════════════════════════════ -->
+<div class="screen" id="s-unlock">
+  <div class="unlock-label fade-up">A letter for you</div>
+
+  <div class="envelope-wrap fade-up delay-1" id="envelope">
+    <div class="envelope-shadow"></div>
+    <div class="envelope-body"></div>
+    <div class="envelope-letter">
+      <div class="envelope-letter-inner">for you, with love ✦</div>
+    </div>
+    <div class="envelope-flap">
+      <div class="envelope-flap-inner"></div>
+    </div>
+    <div class="envelope-seal">💌</div>
+    <div class="seal-particles" id="seal-particles"></div>
+  </div>
+
+  <div class="letter-card" id="letter-card">
+    <div class="letter-card-deco">"</div>
+    <div class="letter-greeting" id="letter-greeting"></div>
+    <div class="letter-body" id="letter-body"></div>
+    <div class="letter-sign">
+      <span>✦</span>
+      <span>Thank you for being part of this journey.</span>
+    </div>
+  </div>
+
+  <button class="btn btn-ghost fade-up" style="margin-top:36px" onclick="resetAll()">← Start over</button>
+</div>
+
+<!-- ═══════════════════════════════════
+     SCREEN NOT FOUND
+════════════════════════════════════ -->
+<div class="screen" id="s-notfound">
+  <div class="not-found-card glass fade-up">
+    <div class="nf-icon">💌</div>
+    <h2 class="display" style="font-size:2rem">
+      Thank you,&nbsp;<span class="grad" id="nf-name"></span>
+    </h2>
+    <p style="color:var(--muted);line-height:1.8;max-width:380px;margin:0 auto">
+      I haven't written a personal letter for this name yet — but your message means everything to me. Thank you for being here.
+    </p>
+    <button class="btn btn-ghost" onclick="resetAll()">← Back to start</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     ADMIN OVERLAY
+════════════════════════════════════ -->
+<div id="admin-overlay">
+  <!-- Login -->
+  <div class="login-card" id="admin-login">
+    <div>
+      <div class="label" style="margin-bottom:10px;color:var(--gold)">Admin Access</div>
+      <h3 class="display" style="font-size:1.8rem">Sign in</h3>
+    </div>
+    <input type="password" class="inp" id="admin-pin" placeholder="Enter PIN"
+      onkeydown="if(event.key==='Enter')checkPin()" style="padding:14px 16px">
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-primary" onclick="checkPin()">Enter</button>
+      <button class="btn btn-ghost" onclick="closeAdmin()">Cancel</button>
+    </div>
+    <p id="pin-err" style="color:var(--rose);font-size:0.82rem;display:none;font-family:var(--font-mono);letter-spacing:0.05em">Incorrect PIN. Try again.</p>
+  </div>
+
+  <!-- Dashboard -->
+  <div class="admin-panel" id="admin-dash" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px">
+      <h2 class="admin-title">Dashboard <span class="badge badge-gold" style="font-size:0.65rem;vertical-align:middle">Admin</span></h2>
+      <button class="btn btn-ghost btn-sm" onclick="closeAdmin()">✕ Close</button>
+    </div>
+
+    <div class="admin-tabs">
+      <button class="admin-tab active" onclick="switchTab('guest')">Guest Messages</button>
+      <button class="admin-tab" onclick="switchTab('personal')">Personal Letters</button>
+    </div>
+
+    <!-- Guest messages -->
+    <div class="tab-content active" id="tab-guest">
+      <div class="admin-actions" style="margin-bottom:16px">
+        <div class="admin-search" style="flex:1;margin:0">
+          <input type="text" id="guest-search" placeholder="Search by name or message…" oninput="renderGuestTable()">
+        </div>
+        <button class="btn btn-ghost btn-sm" onclick="exportGuests()">Export CSV</button>
+      </div>
+      <table class="admin-table">
+        <thead>
+          <tr><th>Name</th><th>Message</th><th>Time</th><th></th></tr>
+        </thead>
+        <tbody id="guest-tbody"></tbody>
+      </table>
+      <div class="pagination" id="guest-pagination"></div>
+      <p id="guest-empty" style="color:var(--muted);text-align:center;padding:32px 0;display:none;font-style:italic">No messages yet.</p>
+    </div>
+
+    <!-- Personal letters -->
+    <div class="tab-content" id="tab-personal">
+      <div style="margin-bottom:24px">
+        <div class="label" style="margin-bottom:12px;color:var(--gold)">Default Letter</div>
+        <div class="personal-form" style="margin-bottom:24px">
+          <textarea id="default-letter-inp" placeholder="Write the letter shown when a visitor does not have a personal letter yet..."></textarea>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+            <button class="btn btn-primary btn-sm" onclick="saveDefaultLetter()">Save Default Letter</button>
+            <span id="default-letter-status" style="color:var(--dim);font-size:0.78rem;font-family:var(--font-mono);letter-spacing:0.04em"></span>
+          </div>
+        </div>
+
+        <div class="label" style="margin-bottom:12px;color:var(--gold)">Add / Edit Letter</div>
+        <div class="personal-form">
+          <div>
+            <input type="text" id="pi-name-inp" placeholder="Recipient name (e.g. Nguyễn Văn A)">
+            <input type="hidden" id="pi-edit-id">
+          </div>
+          <textarea id="pi-msg-inp" placeholder="Your personal message…"></textarea>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-primary btn-sm" onclick="savePersonal()">Save Letter</button>
+            <button class="btn btn-ghost btn-sm" onclick="clearPersonalForm()">Clear</button>
+            <label class="import-csv-label">
+              ↑ Import CSV
+              <input type="file" accept=".csv" style="display:none" onchange="importPersonalCSV(this)">
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div class="label" style="margin-bottom:14px;color:var(--gold)">
+        Saved Letters &nbsp;<span class="badge badge-violet" id="personal-count">0</span>
+      </div>
+      <div id="personal-list"></div>
+      <p id="personal-empty" style="color:var(--muted);text-align:center;padding:32px 0;display:none;font-style:italic">No personal letters yet. Add one above.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let currentScreen = 's-landing';
+let userName = '';
+let guestPage = 1;
+const PAGE_SIZE = 8;
+const K_GUESTS = 'farewell_guests';
+const K_PERSONAL = 'farewell_personal';
+const K_DEFAULT_LETTER = 'farewell_default_letter';
+
+function getGuests() { try { return JSON.parse(localStorage.getItem(K_GUESTS)||'[]'); } catch{return [];} }
+function saveGuests(d) { localStorage.setItem(K_GUESTS, JSON.stringify(d)); }
+function getPersonal() { try { return JSON.parse(localStorage.getItem(K_PERSONAL)||'[]'); } catch{return [];} }
+function savePersonal2(d) { localStorage.setItem(K_PERSONAL, JSON.stringify(d)); }
+function getDefaultLetter() { return localStorage.getItem(K_DEFAULT_LETTER) || ''; }
+function saveDefaultLetterText(text) { localStorage.setItem(K_DEFAULT_LETTER, text); }
+
+// ═══════════════════════════════════════
+// CURSOR
+// ═══════════════════════════════════════
+const cursor = document.getElementById('cursor');
+const cursorRing = document.getElementById('cursor-ring');
+const cursorGlow = document.getElementById('cursor-glow');
+
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => {
+  mx = e.clientX; my = e.clientY;
+  cursor.style.left = mx + 'px';
+  cursor.style.top = my + 'px';
+  cursorGlow.style.left = mx + 'px';
+  cursorGlow.style.top = my + 'px';
+});
+
+// Smooth ring
+function animRing() {
+  rx += (mx - rx) * 0.14;
+  ry += (my - ry) * 0.14;
+  cursorRing.style.left = rx + 'px';
+  cursorRing.style.top = ry + 'px';
+  requestAnimationFrame(animRing);
+}
+animRing();
+
+document.querySelectorAll('button,a,input,textarea,label,.letter-card').forEach(el => {
+  el.addEventListener('mouseenter', () => {
+    cursor.style.width = '6px'; cursor.style.height = '6px';
+    cursor.style.background = 'var(--gold-light)';
+    cursorRing.style.width = '52px'; cursorRing.style.height = '52px';
+    cursorRing.style.borderColor = 'rgba(232,184,109,0.6)';
+  });
+  el.addEventListener('mouseleave', () => {
+    cursor.style.width = '10px'; cursor.style.height = '10px';
+    cursor.style.background = 'var(--gold)';
+    cursorRing.style.width = '36px'; cursorRing.style.height = '36px';
+    cursorRing.style.borderColor = 'rgba(232,184,109,0.4)';
+  });
+});
+
+// ═══════════════════════════════════════
+// STAR FIELD
+// ═══════════════════════════════════════
+(function(){
+  const canvas = document.getElementById('stars');
+  const ctx = canvas.getContext('2d');
+  let W, H, stars, shootingStar = null, nextShoot = 0;
+
+  function init() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    stars = Array.from({length: 90}, () => ({
+      x: Math.random()*W, y: Math.random()*H,
+      r: Math.random()*1.2+0.2,
+      a: Math.random(),
+      da: (Math.random()-0.5)*0.008,
+      vx: (Math.random()-0.5)*0.06,
+      vy: (Math.random()-0.5)*0.04
+    }));
+  }
+
+  function launchShootingStar() {
+    shootingStar = {
+      x: Math.random() * W * 0.7,
+      y: Math.random() * H * 0.4,
+      len: 140 + Math.random() * 80,
+      speed: 6 + Math.random() * 4,
+      angle: Math.PI / 5 + (Math.random() - 0.5) * 0.3,
+      alpha: 1,
+      tail: []
+    };
+  }
+
+  function draw(t) {
+    ctx.clearRect(0,0,W,H);
+
+    // Stars
+    stars.forEach(s => {
+      s.x += s.vx; s.y += s.vy;
+      if(s.x<0)s.x=W; if(s.x>W)s.x=0;
+      if(s.y<0)s.y=H; if(s.y>H)s.y=0;
+      s.a = Math.max(0.05, Math.min(0.9, s.a + s.da));
+      if(s.a>=0.9||s.a<=0.05) s.da *= -1;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+      ctx.fillStyle = `rgba(220,210,255,${s.a * 0.7})`;
+      ctx.fill();
+    });
+
+    // Shooting star
+    if(t > nextShoot) {
+      launchShootingStar();
+      nextShoot = t + 5000 + Math.random() * 8000;
+    }
+    if(shootingStar) {
+      const ss = shootingStar;
+      ss.tail.push({x: ss.x, y: ss.y, a: ss.alpha});
+      ss.x += Math.cos(ss.angle) * ss.speed;
+      ss.y += Math.sin(ss.angle) * ss.speed;
+      ss.alpha -= 0.025;
+      ss.tail.forEach((p, i) => {
+        const fa = p.a * (i / ss.tail.length) * 0.7;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 1.2, 0, Math.PI*2);
+        ctx.fillStyle = `rgba(245,212,154,${fa})`;
+        ctx.fill();
+      });
+      if(ss.tail.length > 20) ss.tail.shift();
+      if(ss.alpha <= 0) shootingStar = null;
+    }
+
+    requestAnimationFrame(draw);
+  }
+  window.addEventListener('resize', init);
+  init();
+  requestAnimationFrame(draw);
+})();
+
+// ═══════════════════════════════════════
+// RIPPLE
+// ═══════════════════════════════════════
+document.addEventListener('click', function(e) {
+  const btn = e.target.closest('.btn');
+  if(!btn) return;
+  const r = document.createElement('span');
+  r.className = 'ripple';
+  const rect = btn.getBoundingClientRect();
+  const size = Math.max(rect.width, rect.height);
+  r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px`;
+  btn.appendChild(r);
+  setTimeout(()=>r.remove(), 700);
+});
+
+// ═══════════════════════════════════════
+// LANDING QUOTE
+// ═══════════════════════════════════════
+const quotes = [
+  '"Not all those who wander are lost." — Tolkien',
+  '"The magic you seek is in the work you\'ve been avoiding."',
+  '"What we call the beginning is often the end." — T.S. Eliot',
+  '"Do not go where the path leads. Go where there is no path." — Emerson',
+  '"It always seems impossible until it\'s done." — Mandela',
+  '"We do not remember days, we remember moments." — Pavese'
+];
+document.getElementById('landing-quote').textContent = quotes[Math.floor(Math.random()*quotes.length)];
+
+// ═══════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+  el.querySelectorAll('.fade-up').forEach(el => {
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.style.animation = '';
+  });
+  currentScreen = id;
+  updateNav();
+
+  const showProgress = ['s-step1','s-step2'].includes(id);
+  document.getElementById('progress-bar-wrap').style.display = showProgress ? 'block' : 'none';
+  document.getElementById('progress-dots').style.display = showProgress ? 'flex' : 'none';
+
+  if(showProgress) {
+    document.getElementById('progress-bar-fill').style.width = id==='s-step1' ? '50%' : '100%';
+    document.getElementById('dot-1').classList.toggle('done', id==='s-step1'||id==='s-step2');
+    document.getElementById('dot-2').classList.toggle('done', id==='s-step2');
+    document.getElementById('progress-label').textContent = id==='s-step1' ? 'Step 1' : 'Step 2';
+  }
+}
+
+function updateNav() {
+  const nav = document.getElementById('app-nav');
+  const back = document.getElementById('nav-back');
+  const home = document.getElementById('nav-home');
+  if(!nav || !back || !home) return;
+
+  const isLanding = currentScreen === 's-landing';
+  const isLoading = currentScreen === 's-loading';
+  nav.classList.toggle('visible', !isLoading);
+  back.disabled = isLanding || isLoading;
+  home.disabled = isLanding || isLoading;
+}
+
+function goBack() {
+  if(currentScreen === 's-step2') { showScreen('s-step1'); return; }
+  if(currentScreen === 's-step1') { showScreen('s-landing'); return; }
+  if(['s-unlock','s-notfound'].includes(currentScreen)) { resetAll(); }
+}
+
+function goStep(n) {
+  if(n === 0) { showScreen('s-landing'); return; }
+  if(n === 1) { showScreen('s-step1'); setTimeout(()=>document.getElementById('inp-name').focus(),300); return; }
+  if(n === 2) {
+    userName = document.getElementById('inp-name').value.trim();
+    if(!userName) { showToast('Please enter your name ✦'); document.getElementById('inp-name').focus(); return; }
+    showScreen('s-step2');
+    setTimeout(()=>document.getElementById('inp-msg').focus(),300);
+    return;
+  }
+}
+
+function resetAll() {
+  document.getElementById('inp-name').value = '';
+  document.getElementById('inp-msg').value = '';
+  document.getElementById('char-counter').textContent = '0 / 2000';
+  checkWrap('wrap-name','inp-name');
+  checkWrap('wrap-msg','inp-msg');
+  showScreen('s-landing');
+}
+
+// ═══════════════════════════════════════
+// INPUTS
+// ═══════════════════════════════════════
+function checkWrap(wrapId, inputId) {
+  const val = document.getElementById(inputId).value;
+  document.getElementById(wrapId).classList.toggle('has-value', val.length>0);
+}
+function updateChar() {
+  const v = document.getElementById('inp-msg').value;
+  const el = document.getElementById('char-counter');
+  el.textContent = v.length + ' / 2000';
+  el.classList.toggle('warn', v.length > 1800);
+  if(v.length > 300 && !document.getElementById('long-msg-flag')) {
+    showToast("I'll read every word ❤️");
+    const flag = document.createElement('span');
+    flag.id = 'long-msg-flag'; flag.style.display='none';
+    document.body.appendChild(flag);
+  }
+}
+
+// ═══════════════════════════════════════
+// NORMALIZE
+// ═══════════════════════════════════════
+function normalizeName(s) {
+  return s.trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+    .replace(/đ/g,'d').replace(/Đ/g,'d')
+    .replace(/\s+/g,' ');
+}
+
+// ═══════════════════════════════════════
+// SUBMIT
+// ═══════════════════════════════════════
+function submitMessage() {
+  const msg = document.getElementById('inp-msg').value.trim();
+  if(!msg) { showToast('Write something first ✦'); return; }
+
+  if(msg.toLowerCase().includes('thank you')) {
+    const flash = document.createElement('div');
+    flash.className = 'thank-you-flash';
+    flash.innerHTML = '<div class="ty-ring"></div><div class="ty-ring"></div><div class="ty-ring"></div>';
+    document.body.appendChild(flash);
+    setTimeout(()=>flash.remove(), 2500);
+  }
+
+  const guests = getGuests();
+  guests.unshift({ id: Date.now(), name: userName, message: msg, created_at: new Date().toISOString() });
+  saveGuests(guests);
+
+  showScreen('s-loading');
+  setTimeout(() => {
+    const personal = getPersonal();
+    const normUser = normalizeName(userName);
+    const found = personal.find(p => normalizeName(p.recipient_name) === normUser);
+    if(found) { showUnlock(found); }
+    else {
+      const defaultLetter = getDefaultLetter().trim();
+      if(defaultLetter) {
+        showUnlock({
+          recipient_name: userName,
+          message: defaultLetter,
+          is_default: true
+        });
+      } else {
+        document.getElementById('nf-name').textContent = userName;
+        showScreen('s-notfound');
+      }
+    }
+  }, 2000);
+}
+
+// ═══════════════════════════════════════
+// UNLOCK
+// ═══════════════════════════════════════
+function showUnlock(personal) {
+  document.getElementById('letter-greeting').textContent = `Dear ${userName},`;
+  document.getElementById('letter-body').textContent = personal.message;
+  document.getElementById('letter-card').classList.remove('visible');
+  document.getElementById('envelope').classList.remove('envelope-open');
+  document.querySelector('.unlock-label').textContent = personal.is_default ? 'A letter for everyone' : 'A letter for you';
+  showScreen('s-unlock');
+
+  setTimeout(() => {
+    document.getElementById('envelope').classList.add('envelope-open');
+    spawnConfetti();
+    createSealParticles();
+    setTimeout(() => {
+      document.getElementById('letter-card').classList.add('visible');
+    }, 1400);
+  }, 600);
+}
+
+function createSealParticles() {
+  const container = document.getElementById('seal-particles');
+  container.innerHTML = '';
+  const colors = ['#E8B86D','#9580FF','#5ECFB1','#E8526A','#F5D49A'];
+  for(let i = 0; i < 12; i++) {
+    const p = document.createElement('div');
+    p.className = 'seal-particle';
+    const angle = (i / 12) * Math.PI * 2;
+    const dist = 50 + Math.random() * 40;
+    p.style.cssText = `
+      background: ${colors[i%colors.length]};
+      --tx: ${Math.cos(angle)*dist}px;
+      --ty: ${Math.sin(angle)*dist}px;
+      animation-delay: ${Math.random()*0.2}s;
+    `;
+    container.appendChild(p);
+  }
+}
+
+function spawnConfetti() {
+  const colors = ['#6B52E8','#E8B86D','#E8526A','#5ECFB1','#9580FF','#F5D49A'];
+  const shapes = ['border-radius:50%', 'border-radius:2px', 'border-radius:0;transform:rotate(45deg)'];
+  for(let i = 0; i < 55; i++) {
+    setTimeout(()=>{
+      const c = document.createElement('div');
+      c.className = 'confetti-piece';
+      const size = 6 + Math.random()*7;
+      c.style.cssText = `
+        left: ${Math.random()*100}vw;
+        width: ${size}px; height: ${size}px;
+        background: ${colors[Math.floor(Math.random()*colors.length)]};
+        animation-duration: ${2.2+Math.random()*2}s;
+        animation-delay: ${Math.random()*0.6}s;
+        ${shapes[Math.floor(Math.random()*shapes.length)]};
+        opacity: ${0.7 + Math.random()*0.3};
+      `;
+      document.body.appendChild(c);
+      setTimeout(()=>c.remove(), 5000);
+    }, i * 55);
+  }
+}
+
+// ═══════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════
+let toastTimer;
+function showToast(msg) {
+  document.getElementById('toast-msg').textContent = msg;
+  const t = document.getElementById('toast');
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ═══════════════════════════════════════
+// ADMIN
+// ═══════════════════════════════════════
+function openAdminLogin() {
+  document.getElementById('admin-overlay').classList.add('open');
+  document.getElementById('admin-login').style.display = '';
+  document.getElementById('admin-dash').style.display = 'none';
+  document.getElementById('admin-pin').value = '';
+  document.getElementById('pin-err').style.display = 'none';
+  setTimeout(()=>document.getElementById('admin-pin').focus(),300);
+}
+function closeAdmin() {
+  document.getElementById('admin-overlay').classList.remove('open');
+}
+async function checkPin() {
+  const pin = document.getElementById('admin-pin').value;
+  const err = document.getElementById('pin-err');
+  err.style.display = 'none';
+
+  let ok = false;
+  try {
+    const res = await fetch('/api/check-pin', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({pin})
+    });
+    ok = res.ok && (await res.json()).ok === true;
+  } catch {
+    err.textContent = 'Admin API is not available. Run through Vercel/dev server.';
+    err.style.display = 'block';
+    return;
+  }
+
+  if(ok) {
+    document.getElementById('admin-login').style.display = 'none';
+    document.getElementById('admin-dash').style.display = 'flex';
+    renderGuestTable();
+    renderDefaultLetter();
+    renderPersonalList();
+  } else {
+    err.textContent = 'Incorrect PIN. Try again.';
+    err.style.display = 'block';
+    document.getElementById('admin-pin').value = '';
+    document.getElementById('admin-pin').focus();
+    document.getElementById('admin-pin').animate([
+      {transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'none'}
+    ], {duration:300, easing:'ease-out'});
+  }
+}
+function switchTab(tab) {
+  document.querySelectorAll('.admin-tab').forEach((t,i) => t.classList.toggle('active', (i===0&&tab==='guest')||(i===1&&tab==='personal')));
+  document.getElementById('tab-guest').classList.toggle('active', tab==='guest');
+  document.getElementById('tab-personal').classList.toggle('active', tab==='personal');
+}
+function renderGuestTable() {
+  const q = (document.getElementById('guest-search')?.value||'').toLowerCase();
+  const all = getGuests().filter(g => !q || g.name.toLowerCase().includes(q) || g.message.toLowerCase().includes(q));
+  const total = all.length;
+  const pages = Math.max(1, Math.ceil(total/PAGE_SIZE));
+  guestPage = Math.min(guestPage, pages);
+  const slice = all.slice((guestPage-1)*PAGE_SIZE, guestPage*PAGE_SIZE);
+  const tbody = document.getElementById('guest-tbody');
+  tbody.innerHTML = '';
+  document.getElementById('guest-empty').style.display = slice.length?'none':'block';
+  slice.forEach(g => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td class="td-name">${esc(g.name)}</td>
+      <td class="td-msg" title="${esc(g.message)}">${esc(g.message.substring(0,80))}${g.message.length>80?'…':''}</td>
+      <td class="td-time">${fmtDate(g.created_at)}</td>
+      <td><button class="btn-del" onclick="deleteGuest(${g.id})">Delete</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  const pag = document.getElementById('guest-pagination');
+  pag.innerHTML = '';
+  for(let i=1;i<=pages;i++){
+    const b = document.createElement('button');
+    b.className = 'page-btn' + (i===guestPage?' active':'');
+    b.textContent = i;
+    b.onclick = ()=>{ guestPage=i; renderGuestTable(); };
+    pag.appendChild(b);
+  }
+}
+
+function renderDefaultLetter() {
+  const input = document.getElementById('default-letter-inp');
+  const status = document.getElementById('default-letter-status');
+  if(!input) return;
+  input.value = getDefaultLetter();
+  if(status) {
+    status.textContent = input.value.trim() ? 'Configured' : 'Not configured yet';
+  }
+}
+
+function saveDefaultLetter() {
+  const input = document.getElementById('default-letter-inp');
+  const status = document.getElementById('default-letter-status');
+  const value = (input?.value || '').trim();
+  if(!value) {
+    showToast('Default letter cannot be empty');
+    if(status) status.textContent = 'Not saved';
+    return;
+  }
+  saveDefaultLetterText(value);
+  if(status) status.textContent = 'Saved';
+  showToast('Default letter saved ✦');
+}
+
+function deleteGuest(id) {
+  saveGuests(getGuests().filter(g=>g.id!==id));
+  renderGuestTable();
+}
+function exportGuests() {
+  const guests = getGuests();
+  const rows = [['Name','Message','Date'],...guests.map(g=>[`"${g.name}"`,`"${g.message.replace(/"/g,'""')}"`,g.created_at])];
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  dlFile('farewell_guests.csv', csv, 'text/csv');
+}
+function renderPersonalList() {
+  const list = getPersonal();
+  const el = document.getElementById('personal-list');
+  document.getElementById('personal-count').textContent = list.length;
+  document.getElementById('personal-empty').style.display = list.length?'none':'block';
+  el.innerHTML = '';
+  list.forEach(p => {
+    const div = document.createElement('div');
+    div.className = 'personal-item';
+    div.innerHTML = `
+      <div style="flex:1;min-width:0">
+        <div class="pi-name">${esc(p.recipient_name)}</div>
+        <div class="pi-msg">${esc(p.message.substring(0,120))}${p.message.length>120?'…':''}</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button class="btn-del" style="background:rgba(107,82,232,0.12);color:var(--indigo-light);border-color:rgba(107,82,232,0.25)" onclick="editPersonal(${p.id})">Edit</button>
+        <button class="btn-del" onclick="deletePersonal(${p.id})">Delete</button>
+      </div>
+    `;
+    el.appendChild(div);
+  });
+}
+function savePersonal() {
+  const name = document.getElementById('pi-name-inp').value.trim();
+  const msg = document.getElementById('pi-msg-inp').value.trim();
+  const editId = document.getElementById('pi-edit-id').value;
+  if(!name||!msg) { showToast('Name and message required'); return; }
+  let list = getPersonal();
+  if(editId) {
+    list = list.map(p => p.id===parseInt(editId) ? {...p, recipient_name:name, message:msg} : p);
+  } else {
+    const norm = normalizeName(name);
+    if(list.some(p=>normalizeName(p.recipient_name)===norm)) {
+      if(!confirm(`A letter for "${name}" already exists. Overwrite?`)) return;
+      list = list.filter(p=>normalizeName(p.recipient_name)!==norm);
+    }
+    list.unshift({ id: Date.now(), recipient_name: name, message: msg, created_at: new Date().toISOString() });
+  }
+  savePersonal2(list);
+  renderPersonalList();
+  clearPersonalForm();
+  showToast('Letter saved ✦');
+}
+function editPersonal(id) {
+  const p = getPersonal().find(p=>p.id===id);
+  if(!p) return;
+  document.getElementById('pi-name-inp').value = p.recipient_name;
+  document.getElementById('pi-msg-inp').value = p.message;
+  document.getElementById('pi-edit-id').value = id;
+  document.getElementById('pi-name-inp').focus();
+}
+function deletePersonal(id) {
+  if(!confirm('Delete this letter?')) return;
+  savePersonal2(getPersonal().filter(p=>p.id!==id));
+  renderPersonalList();
+}
+function clearPersonalForm() {
+  document.getElementById('pi-name-inp').value = '';
+  document.getElementById('pi-msg-inp').value = '';
+  document.getElementById('pi-edit-id').value = '';
+}
+function importPersonalCSV(input) {
+  const file = input.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split('\n').filter(l=>l.trim());
+    let added = 0;
+    const list = getPersonal();
+    lines.forEach(line => {
+      const parts = line.split(',');
+      if(parts.length < 2) return;
+      const name = parts[0].replace(/^"|"$/g,'').trim();
+      const msg = parts.slice(1).join(',').replace(/^"|"$/g,'').trim();
+      if(!name||!msg) return;
+      const norm = normalizeName(name);
+      if(!list.some(p=>normalizeName(p.recipient_name)===norm)) {
+        list.unshift({ id: Date.now()+added, recipient_name:name, message:msg, created_at:new Date().toISOString() });
+        added++;
+      }
+    });
+    savePersonal2(list);
+    renderPersonalList();
+    showToast(`Imported ${added} letter(s) ✦`);
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
+
+// ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function fmtDate(iso) {
+  try {
+    const d = new Date(iso);
+    return d.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' ' + d.toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+  } catch{ return iso; }
+}
+function dlFile(name, content, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([content],{type}));
+  a.download = name;
+  a.click();
+}
+
+// Close overlay on outside click
+document.getElementById('admin-overlay').addEventListener('click', function(e) {
+  if(e.target===this) closeAdmin();
+});
+document.addEventListener('keydown', e => { if(e.key==='Escape') closeAdmin(); });
+
+// Seed sample letter
+if(!getPersonal().length) {
+  savePersonal2([{
+    id: 1,
+    recipient_name: 'Trieu Nguyen',
+    message: 'Trieu,\n\nWorking alongside you has been one of the highlights of my career. Your ability to stay calm under pressure, find elegant solutions to impossible problems, and still somehow make everyone around you laugh — that\'s rare.\n\nTake everything you\'ve built here with you. The skills, the instincts, the relationships. They belong to you.\n\nI can\'t wait to see what you build next. Whatever it is, it\'ll be extraordinary.\n\nWith so much respect and gratitude,',
+    created_at: new Date().toISOString()
+  }]);
+}
+updateNav();
+</script>
+</body>
+</html>
